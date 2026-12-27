@@ -1,0 +1,109 @@
+{
+  "info": {
+    "name": "EVABOT API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health",
+        "header": []
+      }
+    },
+    {
+      "name": "My profile",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/me/profile",
+        "header": [
+          {
+            "key": "employee-id",
+            "value": "E001"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Profile not found (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/me/profile",
+        "header": [
+          {
+            "key": "employee-id",
+            "value": "E999"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Holidays in India",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/v1/holidays?country=IN",
+        "header": []
+      }
+    },
+    {
+      "name": "Holidays, second page",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/v1/holidays?limit=4&offset=4",
+        "header": []
+      }
+    },
+    {
+      "name": "Bad limit (422)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/v1/holidays?limit=0",
+        "header": []
+      }
+    },
+    {
+      "name": "Policies for India",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/v1/policies?country=IN",
+        "header": []
+      }
+    },
+    {
+      "name": "Leave policy history",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/v1/policies/LEAVE/versions",
+        "header": []
+      }
+    },
+    {
+      "name": "Create policy (send twice: 201, then 200)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/v1/policies",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "demo-key-0001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"policy_code\": \"DEMO\",\n  \"version\": 1,\n  \"title\": \"Demo policy\",\n  \"body\": \"Created from Postman\",\n  \"effective_from\": \"2030-01-01\"\n}"
+        }
+      }
+    }
+  ]
+}

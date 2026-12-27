@@ -1,0 +1,74 @@
+CREATE TABLE
+INSERT 0 100000
+ANALYZE
+=== 1. PROFILE WITH MANAGER NAME ===
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop Left Join  (cost=0.58..16.62 rows=1 width=20) (actual time=0.415..0.420 rows=1.00 loops=1)
+   Buffers: local hit=7 read=3 dirtied=2 written=3
+   ->  Index Scan using emp_test_pkey on emp_test e  (cost=0.29..8.31 rows=1 width=18) (actual time=0.291..0.294 rows=1.00 loops=1)
+         Index Cond: (employee_id = 'T050000'::text)
+         Index Searches: 1
+         Buffers: local hit=4 read=1 dirtied=1 written=1
+   ->  Index Scan using emp_test_pkey on emp_test m  (cost=0.29..8.31 rows=1 width=18) (actual time=0.106..0.106 rows=1.00 loops=1)
+         Index Cond: (employee_id = e.manager_employee_id)
+         Index Searches: 1
+         Buffers: local hit=3 read=2 dirtied=1 written=2
+ Planning:
+   Buffers: shared hit=45, local hit=1 read=3 dirtied=1 written=5
+ Planning Time: 3.626 ms
+ Execution Time: 0.542 ms
+(14 rows)
+
+=== 2. WHO REPORTS TO A MANAGER, NO INDEX ===
+                                                 QUERY PLAN                                                  
+-------------------------------------------------------------------------------------------------------------
+ Seq Scan on emp_test  (cost=0.00..2484.00 rows=10 width=10) (actual time=21.658..36.313 rows=10.00 loops=1)
+   Filter: (manager_employee_id = 'T005000'::text)
+   Rows Removed by Filter: 99990
+   Buffers: local hit=1633 read=832 dirtied=832 written=827
+ Planning Time: 0.226 ms
+ Execution Time: 36.366 ms
+(6 rows)
+
+CREATE INDEX
+ANALYZE
+=== 3. WHO REPORTS TO A MANAGER, WITH INDEX ===
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using emp_test_manager_employee_id_idx on emp_test  (cost=0.29..8.47 rows=10 width=10) (actual time=0.040..0.044 rows=10.00 loops=1)
+   Index Cond: (manager_employee_id = 'T005000'::text)
+   Index Searches: 1
+   Buffers: local hit=1 read=2
+ Planning:
+   Buffers: shared hit=13, local read=1
+ Planning Time: 0.238 ms
+ Execution Time: 0.065 ms
+(8 rows)
+
+=== 4. FIRST PAGE ===
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..0.68 rows=10 width=18) (actual time=0.152..0.159 rows=10.00 loops=1)
+   Buffers: local read=3
+   ->  Index Scan using emp_test_pkey on emp_test  (cost=0.29..3837.29 rows=100000 width=18) (actual time=0.148..0.153 rows=10.00 loops=1)
+         Index Searches: 1
+         Buffers: local read=3
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.182 ms
+ Execution Time: 0.196 ms
+(9 rows)
+
+=== 5. PAGE FAR AT THE END ===
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3453.59..3453.98 rows=10 width=18) (actual time=48.474..48.478 rows=10.00 loops=1)
+   Buffers: local hit=4 read=1354 written=1
+   ->  Index Scan using emp_test_pkey on emp_test  (cost=0.29..3837.29 rows=100000 width=18) (actual time=0.063..44.450 rows=90010.00 loops=1)
+         Index Searches: 1
+         Buffers: local hit=4 read=1354 written=1
+ Planning Time: 0.198 ms
+ Execution Time: 48.527 ms
+(7 rows)
+

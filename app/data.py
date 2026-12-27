@@ -21,8 +21,11 @@ def get_connection():
 def get_employee(employee_id):
     with get_connection() as conn:
         return conn.execute(
-            "SELECT employee_id, name, email, department, job_title "
-            "FROM employees WHERE employee_id = %s",
+            "SELECT e.employee_id, e.name, e.email, e.department, e.job_title, "
+            "m.name AS manager_name "
+            "FROM employees e "
+            "LEFT JOIN employees m ON m.employee_id = e.manager_employee_id "
+            "WHERE e.employee_id = %s",
             (employee_id,),
         ).fetchone()
 

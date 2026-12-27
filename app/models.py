@@ -7,7 +7,7 @@ class EmployeeProfile(BaseModel):
     email: str
     department: str
     job_title: str
-
+    manager_name: str | None = None
 
 class NewEmployee(BaseModel):
     employee_id: str
