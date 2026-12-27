@@ -5,12 +5,14 @@ from fastapi import FastAPI, Header, HTTPException
 
 from app.data import add_employee, delete_employee, get_employee, update_employee
 from app.models import EmployeeProfile, NewEmployee
-
+from app.holidays import router as holidays_router
+from app.policies import router as policies_router
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("evabot")
 
 app = FastAPI(title="EVABOT API")
-
+app.include_router(holidays_router)
+app.include_router(policies_router)
 
 @app.get("/health")
 def health():
@@ -61,6 +63,9 @@ def delete(employee_id: str):
     logger.info("Deleting employee %s", employee_id)
     try:
         deleted = delete_employee(employee_id)
+    except psycopg.errors.ForeignKeyViolation:
+        logger.warning("Employee %s still manages others", employee_id)
+        raise HTTPException(status_code=409, detail="Employee still manages other employees")
     except psycopg.OperationalError:
         raise HTTPException(status_code=503, detail="Database unavailable")
     if deleted == 0:
