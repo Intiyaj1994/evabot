@@ -14,6 +14,7 @@ def get_connection():
         dbname=os.environ["DB_NAME"],
         user=os.environ["DB_USER"],
         password=os.environ["DB_PASSWORD"],
+        connect_timeout=5,
         row_factory=dict_row,
     )
 
@@ -51,7 +52,5 @@ def update_employee(employee_id, emp):
 
 def delete_employee(employee_id):
     with get_connection() as conn:
-        result = conn.execute(
-            "DELETE FROM employees WHERE employee_id = %s", (employee_id,)
-        )
+        result = conn.execute("DELETE FROM employees WHERE employee_id = %s", (employee_id,))
         return result.rowcount
