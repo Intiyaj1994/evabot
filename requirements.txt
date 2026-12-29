@@ -1,7 +1,12 @@
-fastapi
-uvicorn
-pydantic
-pytest
-httpx
-psycopg[binary]
-alembic
+# The API
+fastapi==0.170.1
+uvicorn==0.58.0
+pydantic[email]==2.14.4
+psycopg[binary]==3.3.11
+alembic==1.20.1
+python-dotenv==1.2.5
+
+# Tests and code checks
+pytest==9.2.0
+httpx2==2.18.4
+ruff==0.17.8

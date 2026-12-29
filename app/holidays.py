@@ -1,13 +1,10 @@
-import logging
 from datetime import date
 
-import psycopg
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from app.data import get_connection
 
-logger = logging.getLogger("evabot")
 router = APIRouter(prefix="/v1")
 
 
@@ -31,21 +28,17 @@ def list_holidays(
     limit: int = Query(10, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
+    """Return public holidays by date, for one country or for all."""
     where, params = "", []
     if country:
         where, params = "WHERE country_code = %s ", [country.upper()]
-    try:
-        with get_connection() as conn:
-            total = conn.execute(
-                "SELECT count(*) AS total FROM holidays " + where, params
-            ).fetchone()["total"]
-            items = conn.execute(
-                "SELECT holiday_id, country_code, holiday_date, name FROM holidays "
-                + where
-                + "ORDER BY holiday_date, holiday_id LIMIT %s OFFSET %s",
-                params + [limit, offset],
-            ).fetchall()
-    except psycopg.OperationalError:
-        logger.error("Database is not reachable")
-        raise HTTPException(status_code=503, detail="Database unavailable")
+    with get_connection() as conn:
+        total = conn.execute(
+            f"SELECT count(*) AS total FROM holidays {where}", params
+        ).fetchone()["total"]
+        items = conn.execute(
+            f"SELECT holiday_id, country_code, holiday_date, name FROM holidays {where}"
+            "ORDER BY holiday_date, holiday_id LIMIT %s OFFSET %s",
+            params + [limit, offset],
+        ).fetchall()
     return {"items": items, "total": total, "limit": limit, "offset": offset}

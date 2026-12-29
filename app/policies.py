@@ -7,6 +7,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from app.data import get_connection
+from app.security import ADMIN_ONLY
 
 logger = logging.getLogger("evabot")
 router = APIRouter(prefix="/v1")
@@ -46,33 +47,25 @@ def list_policies(
         f"SELECT DISTINCT ON (policy_code) {COLUMNS} FROM policies {where}"
         "ORDER BY policy_code, version DESC"
     )
-    try:
-        with get_connection() as conn:
-            total = conn.execute(
-                f"SELECT count(*) AS total FROM ({current}) AS c", params
-            ).fetchone()["total"]
-            items = conn.execute(
-                f"SELECT * FROM ({current}) AS c ORDER BY policy_code LIMIT %s OFFSET %s",
-                params + [limit, offset],
-            ).fetchall()
-    except psycopg.OperationalError:
-        logger.error("Database is not reachable")
-        raise HTTPException(status_code=503, detail="Database unavailable")
+    with get_connection() as conn:
+        total = conn.execute(
+            f"SELECT count(*) AS total FROM ({current}) AS c", params
+        ).fetchone()["total"]
+        items = conn.execute(
+            f"SELECT * FROM ({current}) AS c ORDER BY policy_code LIMIT %s OFFSET %s",
+            params + [limit, offset],
+        ).fetchall()
     return {"items": items, "total": total, "limit": limit, "offset": offset}
 
 
 @router.get("/policies/{policy_code}/versions", response_model=list[Policy])
 def list_policy_versions(policy_code: str):
     """Return every saved version of one policy, newest first."""
-    try:
-        with get_connection() as conn:
-            rows = conn.execute(
-                f"SELECT {COLUMNS} FROM policies WHERE policy_code = %s ORDER BY version DESC",
-                (policy_code.upper(),),
-            ).fetchall()
-    except psycopg.OperationalError:
-        logger.error("Database is not reachable")
-        raise HTTPException(status_code=503, detail="Database unavailable")
+    with get_connection() as conn:
+        rows = conn.execute(
+            f"SELECT {COLUMNS} FROM policies WHERE policy_code = %s ORDER BY version DESC",
+            (policy_code.upper(),),
+        ).fetchall()
     if not rows:
         raise HTTPException(status_code=404, detail="Policy not found")
     return rows
@@ -87,7 +80,7 @@ class NewPolicy(BaseModel):
     effective_from: date
 
 
-@router.post("/policies", response_model=Policy, status_code=201)
+@router.post("/policies", response_model=Policy, status_code=201, dependencies=ADMIN_ONLY)
 def create_policy(
     policy: NewPolicy,
     response: Response,
@@ -131,9 +124,7 @@ def create_policy(
                 "UPDATE idempotency_keys SET policy_id = %s WHERE idempotency_key = %s",
                 (created["policy_id"], idempotency_key),
             )
+            logger.info("Policy %s version %s created", policy.policy_code, policy.version)
             return created
     except psycopg.errors.UniqueViolation:
-        raise HTTPException(status_code=409, detail="This policy version already exists")
-    except psycopg.OperationalError:
-        logger.error("Database is not reachable")
-        raise HTTPException(status_code=503, detail="Database unavailable")
+        raise HTTPException(status_code=409, detail="This policy version already exists") from None
